@@ -36,6 +36,11 @@ FINDINGS = (
     "inert.\n\n"
     "5. The brief said to pick any US city. The dashboard allows one subscribed state, "
     "and rejects everything outside it with a hard error.\n\n"
+    "6. The MCP gives the plan question a third answer. Its credit_balance tool reports "
+    "plan_type premium and bills heatmaps at the Premium price, while the welcome email "
+    "says Free plan and the 1,000,000-credit allowance is Basic\u2019s. Every tool error "
+    "also arrives as HTTP 200 with a double-encoded message, and a missing key as a 401 "
+    "with an empty body.\n\n"
     "What held up: Selesious's question-to-configuration step, the Map Controls panel, "
     "the metadata panel, the usage meter, and the API documentation's plan badges and "
     "per-endpoint credit lines."
@@ -58,7 +63,7 @@ class OverviewTab(ttk.Frame):
 
         counts = evaluation.counts
         cards = (
-            ("Defects", str(evaluation.total), "across the dashboard and the plan surface"),
+            ("Defects", str(evaluation.total), "across the dashboard, the MCP and the plan surface"),
             ("Critical", str(counts.get("Critical", 0)), "break the core promise silently"),
             ("High", str(counts.get("High", 0)), "block work or mislead a buyer"),
             ("Plan", evaluation.plan, evaluation.account),
