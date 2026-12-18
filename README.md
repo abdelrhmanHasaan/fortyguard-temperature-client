@@ -11,8 +11,9 @@ On 18 December 2026 I evaluated FortyGuard's three products, the Temperature Das
 - **The Size Estimate freezes after the first shape.** The size-limit warning and the Generate Map button both read that stale number, so a first drag outside the allowed range locks the core action for the rest of the session, with no message.
 - **The Free plan does not match their own material.** Their signup page offers "full Premium access"; the welcome email says Free plan. Their pricing page says every plan includes a 12 hour forecast and the full analytics set; on Free there is no forecast surface and all five analytics are padlocked or inert.
 - **The brief said to pick any US city.** The dashboard allows one subscribed state and rejects everything outside it with a hard error.
+- **The MCP answers the plan question with a third answer.** Its `credit_balance` tool reports `plan_type: premium` and bills heatmaps at the Premium price, while the welcome email says Free plan and the 1,000,000-credit allowance is Basic's. Every tool error also comes back as HTTP 200 with a double-encoded message, and a missing key as a 401 with an empty body.
 
-**What held up:** Selesious's question-to-configuration step, the Map Controls panel, the metadata panel, the usage meter, and the API documentation's plan badges and per-endpoint credit lines. Thirty-eight defects in total, two of them critical; every one of them with a reproduction step is in the [full document](docs/FEEDBACK.md).
+**What held up:** Selesious's question-to-configuration step, the Map Controls panel, the metadata panel, the usage meter, and the API documentation's plan badges and per-endpoint credit lines. Forty-six defects in total, three of them critical, across the dashboard, the plan surface and the MCP; every one of them with a reproduction step is in the [full document](docs/FEEDBACK.md).
 
 There is also a small Tkinter reader for that evaluation. From the repository root:
 
