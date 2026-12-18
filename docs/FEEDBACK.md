@@ -4,11 +4,13 @@
 
 ## Summary
 
-I evaluated FortyGuard's three products for the Machine Learning Engineer Internship: the Temperature Dashboard, the Temperature API, and the Temperature MCP. I worked on the Free plan the internship programme issued me, over about two and three-quarter hours of hands-on use, and I read every page of their public documentation and marketing alongside it.
+I evaluated FortyGuard's three products for the Machine Learning Engineer Internship: the Temperature Dashboard, the Temperature API, and the Temperature MCP. I worked on the Free plan the internship programme issued me, over about three and a half hours of hands-on use, and I read every page of their public documentation and marketing alongside it.
 
 The engineering underneath is real. The dashboard looks like a serious product, Selesious is the best-designed surface in the whole suite, the API documentation is better than most startups', and the credit model is honest about what a request costs. I would not have spent this long on it otherwise.
 
 But the Free plan does not deliver what FortyGuard's own material says it delivers. That gap, not any single bug, is my main finding. Their signup page promises "full Premium access"; the key email says Free plan. Their pricing page says every plan includes "a 12 hour forecast" and "the full analytics set"; on Free there is no forecast surface at all and every one of those five analytics is padlocked or inert. Their docs list four heatmap analytics as an optional field on one endpoint; the dashboard sells three of them as paid add-ons. And the one map I managed to generate came back flat: minimum equal to maximum, one legend class, 97.45 to 97.45 °F.
+
+Around the dashboard work I tested the MCP as well, and it is the surface that finally answers the plan question, in the least reassuring way possible: its own balance tool reports `plan_type: premium`, bills a heatmap at the Premium price, and funds the key with the Basic allowance, while the email that delivered the key says Free plan. Three surfaces, three answers, one account.
 
 So the honest one-line verdict: a good product, presented inconsistently, with a Free tier that hides the parts worth evaluating and breaks in the parts it shows.
 
@@ -23,6 +25,7 @@ My setup, so anyone can check my claims:
 - Tested **18 December 2026**, roughly **13:00 to 15:45 EET**.
 - One heatmap generated: **Austin, Texas, 23 Sep 2026, 15:00 to 15:59**, 100 m × 100 m, area **1.09 mi² (2.81 km²)**, perimeter **4.16 mi**, Heatmap ID `3d55712d-9f42-5e49-ad04-3ce579890128`.
 - Everything else was either the built-in Demo Heatmap (Texas, Single Day) or Selesious.
+- The MCP, over plain HTTP at `https://tos-mcp.app.fortyguard.com/mcp` with the same key: 20 requests, 13,520 credits, every tool exercised except the expensive ones.
 
 I also wrote a small Python client against the API and a dry-run harness that builds every request body without sending it, so my API comments below come from the published contract rather than from guesswork. That client and the harness are in this repository.
 
@@ -83,7 +86,7 @@ I want to be specific about this, because most of the document is criticism.
 
 ## The defects
 
-Thirty-eight defects, ordered by severity. "What it should have done" is my expectation as a first-time user, not a spec.
+Thirty-eight defects on the dashboard and the plan surface, ordered by severity. "What it should have done" is my expectation as a first-time user, not a spec. The eight MCP defects have their own table further down, numbered M01 to M08, because they come from a different surface.
 
 | ID | Severity | Area | What it was | What happened | How to reproduce | What it should have done |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -203,6 +206,128 @@ Those are not the same offer. On Premium a heatmap is 4,220 credits and includes
 
 The practical consequence: I could not tell whether a refusal in the dashboard was a bug or a plan gate, and neither could the software. That ambiguity runs through the whole evaluation, and it is why I have listed the plan question as a defect rather than as a footnote.
 
+## The MCP, tested end to end
+
+The MCP is the third product in the invitation, and in my first pass I had not touched it. So after the dashboard work I tested it properly on the same Free key, over plain HTTP, with the standard library: `initialize`, then `tools/list`, then real calls to the cheap tools, then the failure modes a client actually has to handle. Twenty requests in total.
+
+I am going to be specific about all of it, because the MCP is the surface a technical evaluator would drive from inside an agent, and the way it handles sessions and errors decides whether that is pleasant or painful.
+
+### How I tested it
+
+- Endpoint `https://tos-mcp.app.fortyguard.com/mcp`, `Authorization: Bearer <key>` on every request.
+- Plain HTTP with `requests`, no MCP client library, so I could see exactly what came back on the wire.
+- Real calls only to the tools that are cheap: `credit_balance`, `env_params`, `heatmap`, `heatmap_read`, `temperature_routing`.
+- 20 requests in total. Everything I sent worked at least once, and nothing I tried produced a 5xx.
+- Cost: **13,520 credits**, **1.35%** of the balance.
+
+### The server and the protocol
+
+The server header reads **FortyGuard v4.0.11**, running FastMCP behind envoy.
+
+- I asked for protocol version `2025-06-18` and got `2025-06-18` back. It echoes any version it knows.
+- I asked for a future version and got `2025-11-25`, so that is its ceiling.
+- **There is no session.** No `Mcp-Session-Id` header came back on any response. `tools/list` answers without `initialize` having been sent first, and an invented session id is accepted without complaint. Any client that follows the specification and waits for the session header before continuing will hang.
+
+### The tools: eleven on the server, nine in the documentation
+
+All nine documented tools are present. Two are not in the docs at all.
+
+| Tool | In the docs | What it does |
+| --- | --- | --- |
+| `env_params`, `heatmap`, `heatmap_read`, `report`, `report_read`, `satellite`, `streetview`, `temperature_routing`, `temperature_routing_read` | yes | as documented |
+| `credit_balance` | **no** | Returns the remaining credits and `plan_type`. Costs nothing, and it is the single most useful tool on the server. |
+| `monitoring` | **no** | 14 operations, including creating, updating and deleting monitors. It carries `destructiveHint`. |
+
+`heatmap` also accepts two parameters the documentation never mentions: `idempotency_key` and `notify_by_email`. The first is exactly what a client needs for safe retries, and there is no way to find it.
+
+### What the calls returned
+
+| Call | Arguments | Result | Time | Credits |
+| --- | --- | --- | --- | --- |
+| `credit_balance` | none | 1,000,000 credits, `plan_type: premium` | instant | 0 |
+| `env_params` | a point in Phoenix, 24 hours | 7 parameters, 24 hourly values | 5.7 s | 2,900 |
+| `heatmap` | a 0.5 km² polygon at 100 m | `processing`, then `Completed`; min 33.19, max 33.23, mean 33.21 | 2.6 s to accept, about 2 min 30 s to complete | 4,220 |
+| `heatmap_read` | the activity above | the full result, statistics included | instant | 0 |
+| `temperature_routing` | a 1 km route | two routes, Fastest and Coolest; 0.002 °C cooler for 0.12 minutes longer | about 2 s | as documented |
+
+Two things in that table are worth a comment.
+
+**The heatmap is fast to accept and slow to finish, and the MCP says nothing while it runs.** No progress, no `retry-after`, no estimate. You poll `heatmap_read` blind. REST behaves the same way, so this is inherited rather than new, but a tool called by an agent is where it hurts most.
+
+**The routing result is honest and, at this scale, nearly pointless.** Coolest came out 0.002 °C below Fastest and 0.12 minutes longer. That is the correct answer to the question, and it also shows how thin a 1 km route's thermal signal is. Worth saying in the docs so nobody reads 0.002 °C as a recommendation.
+
+### The error shapes, which is where it hurts
+
+Four different behaviours for four different failures, and only one of them uses a status code.
+
+1. **No `Authorization` header.** `401` with a **completely empty body**. Not JSON, not text. A client has nothing to show a user.
+2. **A malformed token.** `401` with a normal OAuth error body: `invalid_token` and a description. This one is right.
+3. **A missing required argument.** `200 OK`, with `isError: true` in the envelope and the real error inside a **JSON string that has to be parsed a second time**. Inside it, `error.field` names the offending field. The same shape comes back for a request outside coverage, where the code is `no_coverage` and the message says `OUT_OF_COVERAGE`.
+4. **A tool that does not exist.** `200 OK`, with plain text rather than JSON.
+
+So the only case that produces a real HTTP status is authentication. Everything else is 200 and you have to dig. A client that does `if response.status_code == 200: ok` will treat every tool error as success, which is the kind of bug that surfaces in production and not in testing.
+
+### How it compares with the REST API
+
+- **Credit prices match to the credit**: 2,900 for `env_params`, 4,220 for a Premium heatmap, 3,500 for Basic, and 0 for every read.
+- **The US-only limit is enforced with the same message.**
+- **The async pattern is the same**: submit, then read.
+- **The one real difference is the error contract.** REST returns `400` for a bad request; the MCP returns `200` with `isError`.
+
+So the MCP is a faithful wrapper of the API with a thinner error surface, plus two tools and two parameters that the documentation does not describe.
+
+### What a client has to work around
+
+Written as a list, because this is the part I would hand to whoever maintains the MCP.
+
+- No session, so a spec-compliant client has to be told not to wait for one.
+- Every response is `text/event-stream`, including single replies, and the framing is not consistent: sometimes `event: message` followed by `data:`, sometimes a bare `data:`. Both have to be handled.
+- Errors arrive at three different depths: the HTTP status, `isError` in the envelope, and a JSON string inside the content that has to be parsed again.
+- `401` with an empty body when the key is missing.
+- No progress and no `retry-after` on the async tools, so polling is blind.
+- `additionalProperties: false` is declared but not enforced. A client that validates against the schema before sending will drop `wait_for_completion`, which the docs tell it to send.
+
+### The plan contradiction, now measurable
+
+This is the part of the MCP work that changes the rest of the review. I could not settle the plan question from the dashboard, because the dashboard does not say. The MCP does.
+
+- `credit_balance` returns `plan_type: "premium"`.
+- The same call returns **1,000,000 credits**.
+- A heatmap is billed at **4,220**, the Premium price, not the 3,500 Basic price.
+
+So my key is named Free in the welcome email, priced as Premium by the server, and funded with the Basic allowance. Three answers from three surfaces, on the same account, on the same day. Whatever the intent, a user cannot tell what plan they are on, and neither can any client.
+
+That is worth its own defect, and it is the one I would fix before the copy.
+
+### The one that worries me most
+
+`env_params` takes a temperature from the caller and uses it. I sent 35 °C for a point in Phoenix and it returned a heat index of **42.4 °C**. For the same area, the `heatmap` tool's own mean came back at **33.2 °C**.
+
+I do not know what that 35 was meant to represent, and that is the problem. The tool accepted a number I supplied without saying what it was for, and then computed a derived index from it. Send a stale reading, a Fahrenheit value or a guess, and the tool will confidently inflate the result. Either the parameter should be filled from their own heatmap, or the description should say plainly that the caller owns the input and the output is only as good as it.
+
+### What I deliberately did not spend
+
+I did not call `report`, `satellite`, `streetview` or any of the `monitoring` operations. Together they are roughly 32,000 more credits, and I was not going to spend them uninvited. Everything I say about those four is about their schema and their documented behaviour, not their output.
+
+### Would I use it over the REST API?
+
+Yes, for one purpose: inside an agent. Turning heatmaps, environmental parameters and routing into tools a model can call is the right shape, and `credit_balance` is the tool I would reach for first on any product. For a production client I would stay on REST: the error contract is cleaner, the status codes are real, and there is no session-less streaming to work around.
+
+### The MCP defects
+
+Eight, numbered separately from the dashboard's, because they come from a different surface.
+
+| ID | Severity | Area | What it was | What happened | How to reproduce | What it should have done |
+| --- | --- | --- | --- | --- | --- | --- |
+| M01 | Critical | MCP: plan | The plan contradiction is measurable, and it has three answers | `credit_balance` returns `plan_type: premium` with 1,000,000 credits, and heatmaps are billed at the Premium 4,220 rather than the Basic 3,500. The welcome email says Free plan, and 1,000,000 is the Basic allowance. | Call `credit_balance` with the key the internship programme issued | One plan name, one price and one allowance, from every surface that mentions it. |
+| M02 | High | MCP: protocol | No session, so a spec-compliant client waits forever | No `Mcp-Session-Id` on any response, `tools/list` answers without `initialize`, and an invented session id is accepted. | Send `initialize` and look for the session header, then call `tools/list` without one | Either issue and require a session, or document that the server is stateless instead of advertising a session-based protocol. |
+| M03 | High | MCP: errors | Every tool error is HTTP 200 with `isError`, and the message is a JSON string inside the content | A missing required argument returns 200 with `isError: true` and the real error double-encoded; `error.field` names the field. Out-of-coverage returns the same shape with `no_coverage`. | Call `heatmap` with no polygon, then for a point outside the US | A real status code, or at minimum a single-level error object. A client should not have to parse twice to learn what went wrong. |
+| M04 | High | MCP: errors | `401` with a completely empty body | With no `Authorization` header the server returns 401 and nothing else. A malformed token, by contrast, returns a proper OAuth error body. | Call `tools/list` with no `Authorization` header | The same OAuth error body in both cases, so a client has something to show a user. |
+| M05 | Medium | MCP: tools | Eleven tools on the server, nine in the documentation | `credit_balance` and `monitoring` are undocumented, and `monitoring` has 14 operations including create, update and delete, with `destructiveHint`. `heatmap` also takes `idempotency_key` and `notify_by_email`, neither documented. | Call `tools/list` and compare it with the MCP Available Tools page | Document every tool and every parameter, especially the destructive one and the idempotency one. |
+| M06 | Medium | MCP: env_params | `env_params` trusts a caller-supplied temperature and inflates the result | I sent 35 °C for a Phoenix point and got a heat index of 42.4 °C, while the heatmap for the same area reported a mean of 33.2 °C. Nothing in the response flags the input. | Call `env_params` with a temperature that does not match the area | Say in the tool description that the caller owns the input, or fill it from the heatmap. A derived index from an unchecked input is a wrong answer with a confident face. |
+| M07 | Medium | MCP: streaming | The framing is inconsistent | Every response, including a single reply, comes back as `text/event-stream`. Sometimes `event: message` then `data:`, sometimes a bare `data:`. | Send any request and inspect the raw body | One framing, or plain JSON when the reply is a single message. |
+| M08 | Medium | MCP: async | No progress, no `retry-after`, and the schema is not enforced | The async tools return `processing` and then nothing until you poll. `additionalProperties: false` is declared but not enforced, so a client that validates against the schema drops `wait_for_completion`, which the docs tell it to send. | Submit a heatmap and poll `heatmap_read`, then send `wait_for_completion` from a schema-validating client | A status and a hint on the async tools, and either enforce the schema or stop declaring it. |
+
 ## Good parts, again, briefly
 
 Because a fair review says what to keep:
@@ -214,13 +339,15 @@ Because a fair review says what to keep:
 - The API documentation's plan badges and per-endpoint credit lines.
 - Charging only on Completed.
 - The Accuracy index as an idea.
+- The MCP's `credit_balance` tool, which answers the one question the dashboard never does.
+- The MCP's shape itself: environmental parameters, heatmaps and routing as tools a model can call is the right way to expose this product to an agent.
 - The Demo Heatmap, as a reference for what output should look like.
 
 ## Coverage gaps, stated honestly
 
 What I could not test, and why:
 
-- **The MCP.** The invitation names it as one of the three products, and it is the one I did not get to. Its docs list nine tools across environmental parameters, heatmaps, reports, satellite, street view and routing, with Bearer auth against `tos-mcp.app.fortyguard.com/mcp`. Everything I say about the API applies to the MCP by inheritance, not by testing. This is the biggest gap in my review.
+- **The MCP's expensive tools.** I tested `env_params`, `heatmap`, `heatmap_read` and `temperature_routing`. I did not spend the roughly 32,000 credits that `report`, `satellite`, `streetview` and the `monitoring` operations would have cost, so what I say about those four is about their schema and their documentation, not their output.
 - **Range of Hours, Single Day and Range of Days end to end.** I did not generate a second heatmap through the manual flow, because D19 blocked it. So I have one data point, not a distribution of one.
 - **The 12-hour forecast, segmentation, Heat Intelligence export, Map Comparison and Monitor Configuration.** All gated above Free. Everything I say about those areas is about gating and copy, not about the quality of the analysis behind them.
 - **A full street-level walkthrough.** I opened Street View and stopped.
@@ -241,6 +368,8 @@ I would rather state these than imply coverage I do not have.
 7. Tell users on the map screen that coverage is one state, and which one, before they draw.
 8. Pin the legend across a time series.
 9. Expose the gated options in the dashboard with the plan that unlocks them, instead of hiding 20 m entirely and greying 80 and 60 without explanation.
+10. Make the MCP return real error codes. Every tool failure arrives as HTTP 200 with a double-encoded message, and a missing key arrives as a 401 with an empty body.
+11. Document the two tools that exist and the two parameters that exist, and stop accepting a caller-supplied temperature in `env_params` without saying who owns it.
 
 ## One line to close
 
@@ -264,6 +393,8 @@ Everything below was read or observed on 18 December 2026.
 - Quickstart: `https://docs-api.fortyguard.com/docs/quickstart`
 - Release Notes: `https://docs-api.fortyguard.com/docs/release-notes`
 - QGIS Integration: `https://docs-api.fortyguard.com/docs/qgis-integration`
+- MCP server: `https://tos-mcp.app.fortyguard.com/mcp`, server header FortyGuard v4.0.11, FastMCP behind envoy, protocol ceiling 2025-11-25.
+- MCP Quickstart: `https://docs-api.fortyguard.com/docs/mcp-quickstart`
 - MCP Available Tools: `https://docs-api.fortyguard.com/docs/mcp-tools`
 - MCP Client Setup: `https://docs-api.fortyguard.com/docs/mcp-client-setup`
 - Plans and Pricing: `https://www.fortyguard.com/api-pricing`
