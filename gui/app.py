@@ -12,9 +12,9 @@ from tkinter import ttk
 from .data import REPO_ROOT, Evaluation, load_evaluation
 from .tabs import ApiTab, DefectsTab, OverviewTab, TestsTab
 
-WINDOW_TITLE = "FortyGuard Free plan: product evaluation"
-HEADLINE = "FortyGuard Free plan: product evaluation"
-SUBTITLE = "Abdelrhman Hassan  ·  18 December 2026  ·  Temperature Dashboard, API and MCP"
+WINDOW_TITLE = "FortyGuard Intern — Abdelrahman Hassan"
+HEADLINE = "FortyGuard Intern — Abdelrahman Hassan"
+SUBTITLE = "Free plan  ·  18 December 2026  ·  Temperature Dashboard, API and MCP"
 BANNER = (
     "Reader and harness, not a client. This window never sends an API request. "
     "The only network-capable code it runs is the self-test harness in --dry-run."

@@ -144,9 +144,9 @@
       "id": "D16",
       "severity": "High",
       "area": "Map controls",
-      "title": "Legend rescales per hour during playback",
-      "what": "On the demo map the classes ran 53.2 to 60.58 F at 00:00 and 55.61 to 64.05 F at 01:00. Colours do not mean the same temperature from one hour to the next, so comparing across a series is actively misleading.",
-      "repro": "Open Demo Heatmap Texas, enable Time Series Simulation, step from 00:00 to 01:00, compare the legend.",
+      "title": "Legend rescales when the time axis changes",
+      "what": "On the demo map the legend rescales whenever the time axis changes, so colours do not mean a fixed temperature across a series and comparing hours by colour is misleading. Two passes on 18 Dec. First pass: the classes ran 53.2 to 60.58 F at 00:00 and 55.61 to 64.05 F at 01:00. Second pass: the block jumped to 64.05 to 92.46 F the moment Time Series Simulation was switched on, then held unchanged between 00:00 and 01:00. The exact ranges were not stable between sessions, which is itself part of the finding.",
+      "repro": "Open Demo Heatmap Texas, enable Time Series Simulation, step through the hours, compare the legend.",
       "expected": "Pin the ramp across the series, or offer pinning. For a product about reading heat patterns this is correctness, not preference."
     },
     {

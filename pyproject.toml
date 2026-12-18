@@ -9,7 +9,7 @@ description = "Minimal FortyGuard Temperature API client: async submit and poll,
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Abdelrhman Hassan" }]
+authors = [{ name = "Abdelrahman Hassan" }]
 keywords = ["fortyguard", "temperature", "geospatial", "heatmap", "urban-heat"]
 dependencies = ["requests>=2.31,<3"]
 

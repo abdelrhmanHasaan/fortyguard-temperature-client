@@ -1,4 +1,6 @@
-# fortyguard-temperature-client
+# FortyGuard Intern — Abdelrahman Hassan
+
+`fortyguard-temperature-client` · Free plan · 18 December 2026 · Temperature Dashboard, API and MCP
 
 ## Feedback on FortyGuard's Free plan
 

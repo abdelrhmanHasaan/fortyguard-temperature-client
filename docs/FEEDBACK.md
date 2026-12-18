@@ -1,6 +1,6 @@
-# FortyGuard product evaluation — Temperature Dashboard, API and MCP on the Free plan
+# FortyGuard Intern — Abdelrahman Hassan
 
-**Abdelrhman Hassan — 18 December 2026**
+**Free plan evaluation of the Temperature Dashboard, the Temperature API and the Temperature MCP · 18 December 2026**
 
 ## Summary
 
@@ -25,6 +25,20 @@ My setup, so anyone can check my claims:
 - Everything else was either the built-in Demo Heatmap (Texas, Single Day) or Selesious.
 
 I also wrote a small Python client against the API and a dry-run harness that builds every request body without sending it, so my API comments below come from the published contract rather than from guesswork. That client and the harness are in this repository.
+
+The repository also carries a small Tkinter reader I built so this evaluation can be browsed instead of scrolled: `python -m gui`. It holds no key and imports no HTTP client, and the only child processes it starts are the test runner and the API self-test in `--dry-run` mode, so it cannot send a request. Its four tabs are the overview, the full defect list, the published credit cost per endpoint, and the test run.
+
+![The reader's Overview tab](images/01-gui-overview.png)
+
+*The Overview tab: the defect counts, the plan, and the headline findings in one window.*
+
+![The reader's Defects tab](images/02-gui-defects-table.png)
+
+*The Defects tab: the full table, with a row selected and its detail underneath.*
+
+![The reader's API tab after a dry run](images/03-gui-api-dry-run.png)
+
+*The API tab after a dry run: published cost per request, and the request bodies the harness built without sending.*
 
 ## What their own material says vs what the Free plan actually gives you
 
@@ -58,6 +72,10 @@ I want to be specific about this, because most of the document is criticism.
 - **Selesious's intent parsing.** I asked "What is the hottest hour in Austin tomorrow?" in plain language. It recognised that Austin is bigger than one heatmap ("covers up to 3.9 mi²"), drew a resizable circle centred on the city, asked exactly one focused question about detail level with three honest plain-language options, and summarised what it already had. It inferred tomorrow's date correctly. That is a genuinely good translation of intent into a configured analysis, and it is the best thing in the suite.
 - **The metadata panel.** Name, ID, city, type, date created, time frame, start and end date, start and end time, granularity, area, perimeter, min and max, all in one place. This is the panel I would copy into a ticket, and it is what a support engineer needs.
 - **The usage meter.** "Heatmap Usage Today 1 / 30", remaining, daily limit, "3.3% of daily limit used". Clear and honest about what I had left.
+
+  ![The usage meter](images/04-usage-meter.png)
+
+  *Profile, Usage: one heatmap created today, 29 remaining of a 30-a-day limit, 3.3% of the daily limit used.*
 - **Time-stepping playback.** On the demo Single Day map the slider, previous/play/next, and a live "Heatmap Time: 00:00 to 00:59" label all work. The mechanism is sound.
 - **The API documentation.** Six endpoints, a plan badge on each, a credit cost line on each, request and response schemas, error-code table, and worked Python. The Known Limitations page is unusually frank about what the product does not do. I have read a lot of worse API docs.
 - **The credit model.** Charging only on Completed, and making Failed free, is the right call and it is stated clearly.
@@ -84,7 +102,7 @@ Thirty-eight defects, ordered by severity. "What it should have done" is my expe
 | D13 | High | Time handling | No timezone anywhere for the selected hour | "23 Sep 2026, 3:00 PM" could be Austin local, account local, or UTC, and those differ by a lot at the hottest part of the day. Nothing in the flow or the result says which. | Create a Single Hour heatmap, look for a timezone on the create panel and in Metadata | State the timezone next to the hour, everywhere the hour appears. The API docs already define the rule (UTC for existing resolutions, AOI timezone at 20 m); the dashboard just never surfaces it. |
 | D14 | Medium | Create heatmap | "Size Estimate" never shows the promised credit cost | The step promises an estimated credit cost and shows nothing. | Create heatmap, draw an area, read the Size Estimate step | Show the estimated credits, and use the same unit as the usage meter. |
 | D15 | Low | Help | "How it works?" videos never render | Blank frame on every panel that has one. | Open any panel with a "How it works?" link | Play, or be replaced with text. |
-| D16 | High | Map controls | Legend rescales per hour during playback | On the demo map the classes ran 53.2 to 60.58 F at 00:00 and 55.61 to 64.05 F at 01:00. Colours therefore do not mean the same temperature from one hour to the next, which makes visual comparison across a series actively misleading. | Open Demo Heatmap Texas, enable Time Series Simulation, step from 00:00 to 01:00, compare the legend | Pin the ramp across the series, or offer pinning. For a product whose pitch is reading heat patterns this is a correctness issue, not a preference. |
+| D16 | High | Map controls | Legend rescales when the time axis changes | On the demo map the legend rescales whenever the time axis changes, so colours do not mean a fixed temperature across a series and comparing hours by colour is misleading. Two passes on 18 Dec. First pass: the classes ran 53.2 to 60.58 F at 00:00 and 55.61 to 64.05 F at 01:00. Second pass: the block jumped to 64.05 to 92.46 F the moment Time Series Simulation was switched on, then held unchanged between 00:00 and 01:00. The exact ranges were not stable between sessions, which is itself part of the finding. | Open Demo Heatmap Texas, enable Time Series Simulation, step through the hours, compare the legend | Pin the ramp across the series, or offer pinning. For a product whose pitch is reading heat patterns this is a correctness issue, not a preference. |
 | D17 | Medium | Usage | Two incompatible unit systems for usage | Heatmaps are counted per day (1/30) while Heat Intelligence is described in credits per month. Neither is explained, and the Size Estimate that was supposed to bridge them shows nothing. | Profile, Usage; then any Heat Intelligence paywall modal | One unit, explained once. |
 | D18 | Medium | Geocoder | US-only geocoder with a hard failure and no coverage explanation | "Go to..." resolved Cairo to Cairo Illinois / Georgia / New York, Zamalek to streets in Idaho, and New Cairo to nothing. Phoenix raised "Location is outside your subscribed state". | Type any non-US place in "Go to...", then type a US city outside your state | Say the coverage is the US, and say which state the account is subscribed to, before the user draws anything. |
 | D19 | High | Create heatmap | Size Estimate freezes after the first shape, which can lock Generate Map | The estimate is computed once per shape tool and does not follow what you then draw. Rectangle grew, Area stayed 0.27 mi². Circle redrew, Area stayed 0.21 mi². Because both the size warning and Generate Map read that number, once the first shape lands outside the allowed range every later redraw is judged against the stale figure. Generate Map stayed disabled with no message on every attempt. Start Over and a page reload did not clear it. | Create heatmap, Polygon, drag a box, note Area, drag a much larger box, compare Area | Recompute the estimate on every drag and on every shape replacement. This is the defect that stops a user reaching the core action. |
@@ -107,6 +125,50 @@ Thirty-eight defects, ordered by severity. "What it should have done" is my expe
 | D36 | Low | Docs | Release notes are stale | One entry, v1.0.0, dated 22 April 2026. It lists five POST endpoints and three filter types, and granularity 60, 80, 100. Since then the API has gained filter_type 4, the 20 m catalog, `result_delivery=links`, Temperature-Aware Routing, and the null-versus-(-999) change for missing values. The same entry says "two subscription plans" while Known Limitations lists three. | Read `docs-api.fortyguard.com/docs/release-notes` against the endpoint pages | An entry per change. Release notes are how integrators find out what moved. |
 | D37 | Low | Docs | Heat Intelligence documents two temperature units in one request | `temperature` is "Temperature value in degrees Fahrenheit", and `date` is "Date for the supplied Celsius temperature in YYYY-MM-DD". One of those is wrong. | Read the Heat Intelligence required attributes | One unit per field, stated once. |
 | D38 | Medium | Plan entitlement | The Free plan's credit allowance is published nowhere | Every paid plan's monthly credits are stated. The Free API plan's are not, and there is no Free row on the pricing page. The dashboard meter counts 30 heatmaps a day. A Free user cannot compute their own budget, and any client has to guess a daily limit. | Look for a Free row on `fortyguard.com/api-pricing` and for a Free allowance in `docs/limitations` | Publish the Free allowance and the Free daily limit. |
+
+### Screenshots
+
+One image per defect a screenshot can carry, in the same order as the table. Each caption says where to look.
+
+#### D06 — Generate Map fails after building a complete, correct card
+
+![Selesious card complete, then refused](images/05-d06-selesious-card-then-refusal.png)
+
+*The card is complete and reads "Ready to generate", the refusal sits underneath it, and the card has lost its Edit and Generate Map buttons.*
+
+#### D16 — Legend rescales when the time axis changes
+
+![Demo map legend before playback](images/06-d16-legend-classes-before-playback.png)
+
+*Map Controls on the demo map before playback: 12 quantile classes on the Spectral ramp, with the four classes shown running 53.2 to 60.58 F.*
+
+![Demo map legend with the simulation at 01:00](images/07-d16-legend-classes-at-01h.png)
+
+*The same panel with Time Series Simulation at 01:00 to 01:59: the block now runs 64.05 to 92.46 F, so the same colour no longer means the same temperature as in the image above.*
+
+#### D20 — Polygon minimum of 1 mi² is enforced but never stated
+
+![0.27 mi² polygon refused](images/08-d20-polygon-below-minimum.png)
+
+*Area reads 0.27 mi², the panel says "Polygon is below 1 mi² size limit", and a toast names a minimum the panel never states before you draw.*
+
+#### D21 — "Polygon edges cannot intersect" on a plain rectangle
+
+![Rectangle raising edges-intersect](images/09-d21-edges-cannot-intersect.png)
+
+*The same four-sided rectangle on a redraw, raising "Polygon edges cannot intersect, Please try again" with no edges crossing.*
+
+#### D25 — Street View is a plain Google panorama
+
+![Street View panorama](images/10-d25-streetview-plain-panorama.png)
+
+*Street View at 6918 Providence Ave: a plain Google panorama with a close button and a "View on Google Maps" link, no temperature, no mask, nothing linking back to the tile; a grey patch covers the middle of the frame.*
+
+#### D34 — The 20 m plan gate is undocumented and 20 m is invisible
+
+![Granularity 100 m only](images/11-d34-granularity-100m-only.png)
+
+*Granularity on Free: 100 × 100 m selected, 80 × 80 m and 60 × 60 m greyed with no stated reason, and 20 m absent from the list entirely.*
 
 ## The flat heatmap, in detail
 
