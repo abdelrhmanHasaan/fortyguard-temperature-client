@@ -91,6 +91,18 @@ Session
 
 The two numbers measure different things. FortyGuard returns a modelled street-level surface temperature per tile, and the client reports the mean over the AOI. Open-Meteo returns a gridded 2 m air temperature for the nearest grid cell, which can sit several kilometres from the AOI. Surface temperature runs above air temperature on a sunny afternoon, so a positive difference is the expected result rather than an error. The client prints the difference in kelvin and never calls it an accuracy figure. The baseline uses the archive endpoint, so it works for dates in the past; for a recent hour use `https://api.open-meteo.com/v1/forecast` instead.
 
+## Check every endpoint
+
+`scripts/api_selftest.py` covers the whole Temperature API rather than the heatmap path alone. It sends one request to each of the six documented endpoints, polls every activity to `Completed` or `Failed`, and prints the outcome, the elapsed time and the credits charged. The 404 that can follow submission is retried; a 429 or a 5xx is never retried.
+
+```bash
+python -m scripts.api_selftest --dry-run --all      # every request and its price, nothing sent
+python -m scripts.api_selftest --all                # 6 requests, 42,220 credits on Premium
+python -m scripts.api_selftest --endpoint heatmap   # one endpoint, 4,220 credits
+```
+
+It stops with a clear message when `FORTYGUARD_API_KEY` is unset. Before a run it warns when the run would spend more than the daily allowance (`--daily-allowance`, with `--spent-today` for credits already used), and `--max-credits 5000` aborts before sending anything that would cost more than 5,000. The published cost of every endpoint is in the table at the top of the file, and it is checked against `credits.py` at startup so the two cannot drift.
+
 ## Credits
 
 ![Published credit cost per request](docs/credits-per-endpoint.png)
@@ -128,8 +140,13 @@ src/fortyguard_temperature_client/
   replay.py     offline fixture replay for --demo
 tests/          53 tests, no key required
 examples/       AOI, fixtures, chart script
-docs/           chart committed as an image
+scripts/        one runnable check of all six endpoints against the live API
+docs/           chart committed as an image, dashboard review
 ```
+
+## Dashboard review
+
+[`docs/dashboard-review.md`](docs/dashboard-review.md) is the hands-on review of the FortyGuard web dashboard, tested on the Free plan on 18 December 2026: what worked, the defect list with repro steps, the flat-heatmap finding and the second pass that followed it.
 
 ## License
 
