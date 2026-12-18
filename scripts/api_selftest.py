@@ -477,8 +477,9 @@ def check_budget(
         )
         print(
             "  FortyGuard publishes no daily API limit, so the allowance is the "
-            "monthly figure spread over 30 days. Set the real one with "
-            "--daily-allowance, or lower the run with --endpoint or --max-credits.",
+            "monthly figure spread over 30 days. The Free plan publishes no monthly "
+            "figure either, so on Free even that default is a guess. Set the real one "
+            "with --daily-allowance, or lower the run with --endpoint or --max-credits.",
             file=sys.stderr,
         )
         if assume_yes or not sys.stdin.isatty():
@@ -537,7 +538,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         "--plan",
         default="premium",
         choices=("premium", "basic", "startup"),
-        help="plan the key belongs to (default premium, the plan the internship key is issued on)",
+        help=(
+            "plan the key belongs to (default premium). The default is an assumption, not "
+            "a fact: the free-key page promises Premium and the welcome email says Free "
+            "plan, so check GET /v1/system/fetch-api-key-usage before a live run"
+        ),
     )
     parser.add_argument("--base-url", default=BASE_URL, help="API base URL")
     parser.add_argument("--poll-interval", type=float, default=5.0, help="seconds between status calls (default 5)")

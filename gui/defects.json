@@ -1,0 +1,351 @@
+{
+  "schema": 1,
+  "account": "Gabry (acc#tXvtzhXipt)",
+  "plan": "Free",
+  "tested": "18 December 2026, 13:00-15:45 EET",
+  "viewport": "Chrome desktop, 1504x764",
+  "defects": [
+    {
+      "id": "D01",
+      "severity": "Critical",
+      "area": "Heatmap render",
+      "title": "Generated heatmap is flat: min equals max",
+      "what": "Metadata reported Minimum 97.4 F and Maximum 97.4 F. The legend had one class, 97.45 - 97.45 F, and the map was a single flat colour inside the polygon. No distribution, no warning.",
+      "repro": "Generate any Single Hour map at 100 m, open Heatmap Information, read Metadata.",
+      "expected": "A real distribution, or an explicit uniform / no variation detected state. A single value presented as a heatmap cannot be told apart from missing data."
+    },
+    {
+      "id": "D02",
+      "severity": "Critical",
+      "area": "Statistics",
+      "title": "Generate Statistics is enabled and inert",
+      "what": "The button is enabled (DOM checked: disabled === false). Clicking it gave no spinner, no panel and no error for over 20 seconds, via a real click and a scripted click.",
+      "repro": "Open a completed heatmap, Heatmap Information, Statistics, click Generate Statistics, wait.",
+      "expected": "Statistics, or a visibly disabled button with a reason. This is the first tab a technical buyer opens."
+    },
+    {
+      "id": "D03",
+      "severity": "High",
+      "area": "Accuracy",
+      "title": "No tier computed, two ranges blank, tier 1 highlighted anyway",
+      "what": "Time Range and Temperature Range were both blank and no tier was assigned to my map. Tier 1 was highlighted green in the table, which reads as a default rather than a computed verdict.",
+      "repro": "Heatmap Information, Accuracy.",
+      "expected": "Populate the tier and both ranges, or remove the panel until it can be computed."
+    },
+    {
+      "id": "D04",
+      "severity": "High",
+      "area": "Environmental Parameters",
+      "title": "Generate analysis from selected tile is inert",
+      "what": "No spinner, no panel, no error and no gallery entry after 12 seconds, tried three ways.",
+      "repro": "Tile popover, Actions, Capture Tile, click a tile, Generate analysis from selected tile.",
+      "expected": "Generate the analysis, or be disabled with a reason."
+    },
+    {
+      "id": "D05",
+      "severity": "Medium",
+      "area": "Environmental Parameters",
+      "title": "Cancel under Selected Tile is inert",
+      "what": "The red Cancel button does nothing. The only exit from capture mode is the map Close button; the rail icon cannot close the panel while capturing.",
+      "repro": "Tile popover, Actions, Capture Tile, click a tile, click Cancel.",
+      "expected": "Cancel returns to the previous state."
+    },
+    {
+      "id": "D06",
+      "severity": "High",
+      "area": "Selesious",
+      "title": "Generate Map fails after building a complete card",
+      "what": "I could not get what I needed for that. The circle was already drawn, the place resolved and the settings complete. The card then lost its Edit and Generate Map buttons, so there was no retry and no way to change a field.",
+      "repro": "Open Selesious, ask what is the hottest hour in Austin tomorrow, pick 100 m, wait for Ready to generate, click Generate Map.",
+      "expected": "Generate the map it just configured, or fail with a message naming the real missing input and keep the card editable."
+    },
+    {
+      "id": "D07",
+      "severity": "Medium",
+      "area": "Selesious",
+      "title": "Offers granularity the plan cannot use",
+      "what": "Selesious offered 80 m and 60 m with no awareness that the account cannot select them. Choosing one gives no warning that it is paywalled.",
+      "repro": "Open Selesious, ask for a heatmap, choose 80 m or 60 m.",
+      "expected": "Offer only usable options, or mark the gated ones with the plan that unlocks them."
+    },
+    {
+      "id": "D08",
+      "severity": "High",
+      "area": "Create heatmap",
+      "title": "Granularity tile needs two clicks before Generate Map enables",
+      "what": "The 100 x 100 m tile renders as selected but the value is not registered. Generate Map stays disabled with no message until the tile is clicked a second time.",
+      "repro": "Create heatmap, pick polygon, drag a rectangle, choose the smallest tile, click a tile once, look at Generate Map.",
+      "expected": "One click selects, and Generate Map either enables or explains why it is disabled."
+    },
+    {
+      "id": "D09",
+      "severity": "Medium",
+      "area": "Create heatmap",
+      "title": "Escape with the date picker open closes the panel and loses the area",
+      "what": "Pressing Escape closed the whole Temperature Mapping panel and discarded the drawn polygon.",
+      "repro": "Create heatmap, open the date field, press Escape.",
+      "expected": "Escape closes the date picker only. Destroying a drawn area needs a confirmation."
+    },
+    {
+      "id": "D10",
+      "severity": "Medium",
+      "area": "Create heatmap",
+      "title": "Polygon corner drag can turn a rectangle into a triangle",
+      "what": "Dragging a corner can snap to a neighbouring vertex and drop a side.",
+      "repro": "Create heatmap, draw a rectangle, drag one corner across a neighbour.",
+      "expected": "Corners move independently, or the invalid state is refused with a message."
+    },
+    {
+      "id": "D11",
+      "severity": "Medium",
+      "area": "Layout",
+      "title": "Task Progress drawer overlaps and clips the create panel",
+      "what": "At 1504x764 the drawer covers the panel lower controls and clips Generate Map. Reaching it meant scrolling inside a clipped container.",
+      "repro": "Create a heatmap at 1504x764 and watch the bottom-left while it processes.",
+      "expected": "The drawer docks or the panel reflows. The primary action must never be covered."
+    },
+    {
+      "id": "D12",
+      "severity": "High",
+      "area": "Create heatmap",
+      "title": "No rerun: the panel resets after every generation",
+      "what": "After completion the panel resets to area 0 and clears the time frame. There is no repeat, duplicate or shareable configuration, so reproducing my own map means redrawing the polygon.",
+      "repro": "Generate a heatmap, then try to run it again.",
+      "expected": "Rerun with these settings on every heatmap. The metadata already stores everything needed."
+    },
+    {
+      "id": "D13",
+      "severity": "High",
+      "area": "Time handling",
+      "title": "No timezone anywhere for the selected hour",
+      "what": "23 Sep 2026, 3:00 PM could be Austin local, account local or UTC. Nothing in the flow or the result says which, and the three differ by a lot at the hottest part of the day.",
+      "repro": "Create a Single Hour heatmap, look for a timezone on the create panel and in Metadata.",
+      "expected": "State the timezone next to the hour wherever the hour appears. The API docs already define the rule: UTC for existing resolutions, AOI timezone at 20 m."
+    },
+    {
+      "id": "D14",
+      "severity": "Medium",
+      "area": "Create heatmap",
+      "title": "Size Estimate never shows the promised credit cost",
+      "what": "The step promises an estimated credit cost and shows nothing.",
+      "repro": "Create heatmap, draw an area, read the Size Estimate step.",
+      "expected": "Show the estimated credits, in the same unit as the usage meter."
+    },
+    {
+      "id": "D15",
+      "severity": "Low",
+      "area": "Help",
+      "title": "How it works videos never render",
+      "what": "Blank frame on every panel that has one.",
+      "repro": "Open any panel with a How it works link.",
+      "expected": "Play, or be replaced with text."
+    },
+    {
+      "id": "D16",
+      "severity": "High",
+      "area": "Map controls",
+      "title": "Legend rescales per hour during playback",
+      "what": "On the demo map the classes ran 53.2 to 60.58 F at 00:00 and 55.61 to 64.05 F at 01:00. Colours do not mean the same temperature from one hour to the next, so comparing across a series is actively misleading.",
+      "repro": "Open Demo Heatmap Texas, enable Time Series Simulation, step from 00:00 to 01:00, compare the legend.",
+      "expected": "Pin the ramp across the series, or offer pinning. For a product about reading heat patterns this is correctness, not preference."
+    },
+    {
+      "id": "D17",
+      "severity": "Medium",
+      "area": "Usage",
+      "title": "Two incompatible unit systems for usage",
+      "what": "Heatmaps are counted per day (1/30) while Heat Intelligence is described in credits per month. Neither is explained, and the Size Estimate that should bridge them shows nothing.",
+      "repro": "Profile, Usage; then open any Heat Intelligence paywall modal.",
+      "expected": "One unit, explained once."
+    },
+    {
+      "id": "D18",
+      "severity": "Medium",
+      "area": "Geocoder",
+      "title": "US-only geocoder with a hard failure and no coverage explanation",
+      "what": "Cairo resolved to Cairo Illinois / Georgia / New York, Zamalek to streets in Idaho, New Cairo to nothing. Phoenix raised Location is outside your subscribed state.",
+      "repro": "Type any non-US place in Go to, then a US city outside your state.",
+      "expected": "Say the coverage is the US, and which state the account is subscribed to, before the user draws."
+    },
+    {
+      "id": "D19",
+      "severity": "High",
+      "area": "Create heatmap",
+      "title": "Size Estimate freezes after the first shape and can lock Generate Map",
+      "what": "The estimate is computed once per shape tool and does not follow what you draw. The rectangle grew but Area stayed 0.27 mi2. The circle redrew but Area stayed 0.21 mi2. Both the size warning and Generate Map read that stale number, so once the first shape is outside the allowed range every later redraw is judged against it. Start Over and a reload did not clear it.",
+      "repro": "Create heatmap, Polygon, drag a box, note Area, drag a much larger box, compare Area.",
+      "expected": "Recompute on every drag and every shape replacement. This is the defect that stops a user reaching the core action."
+    },
+    {
+      "id": "D20",
+      "severity": "High",
+      "area": "Create heatmap",
+      "title": "Polygon minimum of 1 mi2 is enforced but never stated",
+      "what": "Only the maximum is explained. A 0.27 mi2 rectangle raised Polygon is below 1 mi2 size limit, which is how I learned a lower bound existed.",
+      "repro": "Create heatmap, Polygon, drag a small box, read the red warning.",
+      "expected": "State the minimum next to the maximum before the user draws."
+    },
+    {
+      "id": "D21",
+      "severity": "Medium",
+      "area": "Create heatmap",
+      "title": "Polygon edges cannot intersect on a plain rectangle",
+      "what": "A rectangle with no crossing edges raised the error on redraw.",
+      "repro": "Create heatmap, Polygon, draw a rectangle, drag it larger.",
+      "expected": "Raise it only when edges actually cross."
+    },
+    {
+      "id": "D22",
+      "severity": "Low",
+      "area": "Create heatmap",
+      "title": "Size warning still says Polygon after switching to Circle",
+      "what": "The warning text does not follow the active shape tool.",
+      "repro": "Draw a polygon, switch to Circle, read the warning.",
+      "expected": "Name the active shape."
+    },
+    {
+      "id": "D23",
+      "severity": "Medium",
+      "area": "Time frames",
+      "title": "Time-frame enablement is not stable between sessions",
+      "what": "Single month was greyed out in the first pass and selectable in the second, with no change to the account.",
+      "repro": "Open Create heatmap in two different sessions and compare which time frames are enabled.",
+      "expected": "Enablement should depend on the plan, not the session."
+    },
+    {
+      "id": "D24",
+      "severity": "High",
+      "area": "Selesious",
+      "title": "Refusal routes a Free user to support@ and never draws the promised shape",
+      "what": "Second attempt returned Not available on your account, contact support@fortyguard.com. A different message from the first attempt and more honest, but it hands a Free user a support address instead of naming the plan. The card also never drew its shape on the map, so the card and the map disagreed.",
+      "repro": "Open Selesious, ask for a single day temperature heatmap for downtown Austin for 2026-12-19, accept the card, click Generate Map.",
+      "expected": "Name the plan that includes the feature, and keep the card and the map in agreement."
+    },
+    {
+      "id": "D25",
+      "severity": "Medium",
+      "area": "Street View",
+      "title": "Street View is a plain Google panorama, not the documented segmentation product",
+      "what": "It opens a full-panel Google panorama at the clicked point (6918 Providence Ave, Austin) with a close button and a View on Google Maps link. No temperature readout, no tile overlay, no link back to the selected tile. The API Street View Segmentation endpoint returns class masks and thermal characteristics for 8,600 credits.",
+      "repro": "Tile popover, open Street View, look for any temperature or segmentation layer.",
+      "expected": "If the label says Street View, say it is imagery for orientation. The segmentation product should not share the name."
+    },
+    {
+      "id": "D26",
+      "severity": "Medium",
+      "area": "Onboarding",
+      "title": "The account does not say whose it is",
+      "what": "The profile card shows display name Gabry and acc#tXvtzhXipt with no email visible, only fields labelled Name, Email, Organization Name, Phone Number, Job Title, Subscribed State.",
+      "repro": "Open the profile card.",
+      "expected": "Show the signed-in email. A first-time user cannot tell whose account this is."
+    },
+    {
+      "id": "D27",
+      "severity": "High",
+      "area": "Plan entitlement",
+      "title": "The signup page promises Premium and the email delivers Free",
+      "what": "The free-key page says the key comes with full Premium access at no cost. The welcome email says the access is on the Free plan, no billing required.",
+      "repro": "Compare docs-api.fortyguard.com/docs/generate-free-key with the welcome email of 18 Dec 2026.",
+      "expected": "Say the same thing in both places. An evaluator told Premium and given Free tests against the wrong expectations."
+    },
+    {
+      "id": "D28",
+      "severity": "High",
+      "area": "Coverage",
+      "title": "The brief says any US city, the account allows one state",
+      "what": "The invitation email says the products cover US locations and to pick any US city. The dashboard rejects everything outside the subscribed state of Texas.",
+      "repro": "Sign in on Free, try any city outside the subscribed state.",
+      "expected": "Say on the map screen, before the first draw, that the account is limited to one state and which one."
+    },
+    {
+      "id": "D29",
+      "severity": "High",
+      "area": "Marketing",
+      "title": "12 hour forecast is claimed on every plan and unreachable on Free",
+      "what": "No Free surface is labelled forecast, hourly or 12-hour. The nearest surfaces sit behind padlocked analytics. The technology page separately claims up to 2 weeks, and the API docs say no forecast coverage is guaranteed.",
+      "repro": "Sign in on Free, open every menu, look for a forecast.",
+      "expected": "Expose the forecast on Free, or stop claiming it is on every plan."
+    },
+    {
+      "id": "D30",
+      "severity": "High",
+      "area": "Marketing",
+      "title": "The full analytics set is claimed on every plan and padlocked on Free",
+      "what": "Time Of Measure, Exceedance, Persistence, Time Series and Distribution are all behind padlocks. The pricing page says every plan includes them.",
+      "repro": "Sign in on Free, open Analytics, click any item.",
+      "expected": "Align the pricing page with the padlocks. As written it describes a product I was not given."
+    },
+    {
+      "id": "D31",
+      "severity": "Medium",
+      "area": "Plan gating",
+      "title": "Heat Intelligence is gated three different ways",
+      "what": "The dashboard paywall says Basic, Pro, Team. The pricing page says not included on Basic, included on Pro and Team. The API docs say API Premium only.",
+      "repro": "Compare the dashboard modal with fortyguard.com/api-pricing and the Heat Intelligence doc page.",
+      "expected": "One answer. A buyer comparing surfaces will assume the cheapest reading is real."
+    },
+    {
+      "id": "D32",
+      "severity": "Medium",
+      "area": "Pricing page",
+      "title": "Two incompatible plan tables on one page",
+      "what": "One table lists BASIC at 10,000 credits a month and TEAM at 300,000. The Complete Features List lower down lists BASIC at 1,000,000 credits a month for $79 and PRO at 5,000,000 for $289. A factor of 100 on the same page.",
+      "repro": "Read fortyguard.com/api-pricing top to bottom.",
+      "expected": "One table. This is the page a buyer makes a purchasing decision from."
+    },
+    {
+      "id": "D33",
+      "severity": "Medium",
+      "area": "Plan naming",
+      "title": "Three plan vocabularies",
+      "what": "The dashboard sells Free, Basic, Pro, Team. The API sells API Basic, API Premium, API Startup. The dashboard upgrade modals mix the two, offering Pro and Team next to API products.",
+      "repro": "Compare the dashboard rail, the upgrade modals and the API docs.",
+      "expected": "One vocabulary, or an explicit mapping table."
+    },
+    {
+      "id": "D34",
+      "severity": "Medium",
+      "area": "Docs",
+      "title": "The 20 m plan gate is undocumented and 20 m is invisible in the dashboard",
+      "what": "The Create Heatmap page accepts 20, 60, 80 or 100 m with no plan restriction stated. The pricing page says 20 m is Pro and Team only. The dashboard never shows 20 m at all, not even greyed.",
+      "repro": "Compare the create-heatmap page with api-pricing, then open Create heatmap on Free.",
+      "expected": "Document the gate on the endpoint page, and show the gated option with the plan that unlocks it."
+    },
+    {
+      "id": "D35",
+      "severity": "Medium",
+      "area": "Docs",
+      "title": "The largest-area limit is stated four ways in two unit systems",
+      "what": "API Basic up to 10 mi2 (25.9 km2), pricing page Basic 25 km2, dashboard panel maximum 10 km2 (3.86 mi2), and a 69.47 mi2 shape rejected. The dashboard limit is 2.6 times smaller than the cheapest paid plan, and 10 mi2 and 10 km2 look like the same number and are not.",
+      "repro": "Compare the limitations page, api-pricing, and the create panel size warning.",
+      "expected": "One number, one unit, and say which surface enforces it."
+    },
+    {
+      "id": "D36",
+      "severity": "Low",
+      "area": "Docs",
+      "title": "Release notes are stale",
+      "what": "One entry, v1.0.0, dated 22 April 2026. It lists five POST endpoints, three filter types and granularity 60, 80, 100. Since then the API gained filter_type 4, the 20 m catalog, result_delivery=links, Temperature-Aware Routing and the null versus -999 change. The same entry says two subscription plans while Known Limitations lists three.",
+      "repro": "Read the release notes against the endpoint pages.",
+      "expected": "An entry per change. Release notes are how integrators find out what moved."
+    },
+    {
+      "id": "D37",
+      "severity": "Low",
+      "area": "Docs",
+      "title": "Heat Intelligence documents two temperature units in one request",
+      "what": "temperature is documented in degrees Fahrenheit, and date is described as the date for the supplied Celsius temperature. One of those is wrong.",
+      "repro": "Read the Heat Intelligence required attributes.",
+      "expected": "One unit per field, stated once."
+    },
+    {
+      "id": "D38",
+      "severity": "Medium",
+      "area": "Plan entitlement",
+      "title": "The Free plan credit allowance is published nowhere",
+      "what": "Every paid plan monthly credits are stated. The Free API plan is not, and there is no Free row on the pricing page. The dashboard meter counts 30 heatmaps a day. A Free user cannot compute their own budget and any client has to guess a daily limit.",
+      "repro": "Look for a Free row on api-pricing and for a Free allowance in the limitations page.",
+      "expected": "Publish the Free allowance and the Free daily limit."
+    }
+  ]
+}

@@ -1,5 +1,27 @@
 # fortyguard-temperature-client
 
+## Feedback on FortyGuard's Free plan
+
+On 18 December 2026 I evaluated FortyGuard's three products, the Temperature Dashboard, the Temperature API and the Temperature MCP, on the Free plan their internship programme issued me. The full write-up is in **[docs/FEEDBACK.md](docs/FEEDBACK.md)**. The short version:
+
+- **The one heatmap I generated came back flat.** Minimum 97.4 F, maximum 97.4 F, a single legend class of `97.45 - 97.45 F`, one flat colour inside the polygon. A map whose minimum equals its maximum is a filled polygon, not a heatmap, and nothing in the interface says so.
+- **Two enabled buttons do nothing.** "Generate Statistics" and "Generate analysis from selected tile" both produce no spinner, no panel and no error. Statistics is the first panel a technical buyer opens.
+- **The Size Estimate freezes after the first shape.** The size-limit warning and the Generate Map button both read that stale number, so a first drag outside the allowed range locks the core action for the rest of the session, with no message.
+- **The Free plan does not match their own material.** Their signup page offers "full Premium access"; the welcome email says Free plan. Their pricing page says every plan includes a 12 hour forecast and the full analytics set; on Free there is no forecast surface and all five analytics are padlocked or inert.
+- **The brief said to pick any US city.** The dashboard allows one subscribed state and rejects everything outside it with a hard error.
+
+**What held up:** Selesious's question-to-configuration step, the Map Controls panel, the metadata panel, the usage meter, and the API documentation's plan badges and per-endpoint credit lines. Thirty-eight defects in total, two of them critical; every one of them with a reproduction step is in the [full document](docs/FEEDBACK.md).
+
+There is also a small Tkinter reader for that evaluation. From the repository root:
+
+```bash
+python -m gui
+```
+
+It has four tabs: the headline findings, a filterable defect table with the full detail on click, the six endpoints with their published credit cost and a dry-run button, and buttons that run the unit suite and the self-test harness. **It is a reader and a harness, not a client:** it never sends an API request, holds no key, and only ever invokes the harness with `--dry-run`.
+
+## The client
+
 A small Python client for FortyGuard's Temperature API that submits a heatmap activity, polls it to completion, retries the documented 404 that can appear right after submission, caches results by request so a repeat run is free, keeps a running credit total for the session, and prints the returned street-level temperature next to one public 2 m air temperature baseline for the same place and hour. It is about 1,000 lines of source and 740 lines of tests, uses only `requests`, and every behaviour is covered by tests that run with no API key.
 
 ## What it does
@@ -48,7 +70,7 @@ python -m fortyguard_temperature_client.cli \
     --aoi examples/nyc_aoi.json --date 2024-07-15 --time 14:00
 ```
 
-`examples/nyc_aoi.json` is the Lower Manhattan polygon from FortyGuard's own quickstart. `--time` is UTC and can be repeated to run several hours in one session, which is where the running total comes from. Add `--granularity 20|60|80|100` (default 100 m) and `--plan premium|basic|startup` (default `premium`, the plan the internship key is issued on).
+`examples/nyc_aoi.json` is the Lower Manhattan polygon from FortyGuard's own quickstart. `--time` is UTC and can be repeated to run several hours in one session, which is where the running total comes from. Add `--granularity 20|60|80|100` (default 100 m) and `--plan premium|basic|startup` (default `premium`). The default is an assumption, not a fact: the signup page promised Premium and the welcome email says Free plan, so check `GET /v1/system/fetch-api-key-usage` before a live run. On Basic a heatmap costs 3,500 instead of 4,220 and four of the six endpoints are not included.
 
 **Credit cost of that run:** one heatmap request, 4,220 credits on API Premium or 3,500 on API Basic and Startup. Failed jobs cost 0. A repeat of the same command in the same cache directory costs 0 and sends no request.
 
@@ -112,10 +134,10 @@ Costs are read from `src/fortyguard_temperature_client/credits.py`, which mirror
 ## Tests
 
 ```bash
-python -m unittest discover -s tests      # 53 tests, no key, no network
+python -m unittest discover -s tests      # 76 tests, no key, no network
 ```
 
-or `pytest`, which collects the same files. The tests replace the HTTP session with a scripted fake, so they exercise the real client code without a key: the submit path and headers, the 404 retry and its backoff, the retry budget, a 429 that must not be retried, a 5xx that must not be retried, `Failed` costing nothing, the poll deadline, cache keys, cache hits, the Open-Meteo hour selection and the difference arithmetic, and the CLI end to end in dry-run and demo mode.
+or `pytest`, which collects the same files. Fifty-three of them cover the client and the CLI; the other twenty-three cover the feedback GUI's data layer and enforce its no-network promise. The client tests replace the HTTP session with a scripted fake, so they exercise the real client code without a key: the submit path and headers, the 404 retry and its backoff, the retry budget, a 429 that must not be retried, a 5xx that must not be retried, `Failed` costing nothing, the poll deadline, cache keys, cache hits, the Open-Meteo hour selection and the difference arithmetic, and the CLI end to end in dry-run and demo mode.
 
 ## Documented limits this client works within
 
@@ -123,6 +145,7 @@ These are from FortyGuard's public documentation, read on 2026-12-18, and the cl
 
 - **Coverage is the United States only.** The Known Limitations page lists regional coverage as "United States only" for API Basic, API Premium and API Startup, and says coordinates must fall within the United States. An AOI outside it is rejected at validation.
 - **20 m is a separate catalog with partial coverage.** `granularity` accepts 20, 60, 80 and 100 m, and 20 m is served from a separate catalog with its own spatial and time coverage. Partial results can come back as `Completed`, and an AOI and hour with no available tiles comes back as `Failed`. The client does not treat a partial result as a complete one; it reports the tile count it received.
+- **The 20 m plan gate is stated only on the pricing page.** The Create Heatmap page accepts `granularity` 20 with no plan note, while the pricing page lists 20 m as Pro and Team only and the dashboard never offers it on Free. A `403` on a 20 m request is that gate, not a malformed request, so do not retry it.
 - **The API is asynchronous only.** There is no webhook or callback in the documentation, so the only way to learn that a job finished is to poll `GET /v1/status/{activity_id}`. Polling every 5 s is this client's choice, not a published requirement.
 - **A 404 can appear immediately after submission.** The quickstart lists `404` as "Activity not found or temporarily unavailable immediately after submission", which is why the retry exists and why it is limited to that one status code.
 - **No rate limits are published.** The quickstart documents `429 Rate limit exceeded`, but no page states a requests-per-minute or per-day figure. The client therefore never retries a 429 and never adds concurrency of its own.
@@ -141,12 +164,13 @@ src/fortyguard_temperature_client/
 tests/          53 tests, no key required
 examples/       AOI, fixtures, chart script
 scripts/        one runnable check of all six endpoints against the live API
-docs/           chart committed as an image, dashboard review
+gui/            Tkinter reader: overview, defects, API dry run, test runner
+docs/           chart committed as an image, the full feedback document
 ```
 
-## Dashboard review
+## Feedback document
 
-[`docs/dashboard-review.md`](docs/dashboard-review.md) is the hands-on review of the FortyGuard web dashboard, tested on the Free plan on 18 December 2026: what worked, the defect list with repro steps, the flat-heatmap finding and the second pass that followed it.
+[`docs/FEEDBACK.md`](docs/FEEDBACK.md) is the full first-person evaluation, tested on the Free plan on 18 December 2026. It carries a summary, what their own material claims against what the Free plan actually gives you, all thirty-eight defects with severity and reproduction steps, the flat-heatmap finding in detail, the plan contradiction, the good parts, and the coverage gaps. The defect list it renders is also machine-readable in [`gui/defects.json`](gui/defects.json).
 
 ## License
 
