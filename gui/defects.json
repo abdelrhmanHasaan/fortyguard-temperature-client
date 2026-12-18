@@ -346,6 +346,78 @@
       "what": "Every paid plan monthly credits are stated. The Free API plan is not, and there is no Free row on the pricing page. The dashboard meter counts 30 heatmaps a day. A Free user cannot compute their own budget and any client has to guess a daily limit.",
       "repro": "Look for a Free row on api-pricing and for a Free allowance in the limitations page.",
       "expected": "Publish the Free allowance and the Free daily limit."
+    },
+    {
+      "id": "M01",
+      "severity": "Critical",
+      "area": "MCP: plan",
+      "title": "The plan contradiction is measurable, and it has three answers",
+      "what": "credit_balance returns plan_type premium with 1,000,000 credits, and heatmaps are billed at the Premium 4,220 rather than the Basic 3,500. The welcome email says Free plan, and 1,000,000 is the Basic allowance.",
+      "repro": "Call credit_balance with the key the internship programme issued",
+      "expected": "One plan name, one price and one allowance, from every surface that mentions it."
+    },
+    {
+      "id": "M02",
+      "severity": "High",
+      "area": "MCP: protocol",
+      "title": "No session, so a spec-compliant client waits forever",
+      "what": "No Mcp-Session-Id on any response, tools/list answers without initialize, and an invented session id is accepted. Any client that follows the specification and waits for the session header hangs.",
+      "repro": "Send initialize and look for the session header, then call tools/list without one",
+      "expected": "Either issue and require a session, or document that the server is stateless instead of advertising a session-based protocol."
+    },
+    {
+      "id": "M03",
+      "severity": "High",
+      "area": "MCP: errors",
+      "title": "Every tool error is HTTP 200 with isError, and the message is a JSON string inside the content",
+      "what": "A missing required argument returns 200 with isError true and the real error double-encoded; error.field names the field. Out-of-coverage returns the same shape with no_coverage. A client checking only the status code treats every tool error as success.",
+      "repro": "Call heatmap with no polygon, then for a point outside the US",
+      "expected": "A real status code, or at minimum a single-level error object. A client should not have to parse twice to learn what went wrong."
+    },
+    {
+      "id": "M04",
+      "severity": "High",
+      "area": "MCP: errors",
+      "title": "401 with a completely empty body",
+      "what": "With no Authorization header the server returns 401 and nothing else. A malformed token, by contrast, returns a proper OAuth error body with invalid_token and a description.",
+      "repro": "Call tools/list with no Authorization header",
+      "expected": "The same OAuth error body in both cases, so a client has something to show a user."
+    },
+    {
+      "id": "M05",
+      "severity": "Medium",
+      "area": "MCP: tools",
+      "title": "Eleven tools on the server, nine in the documentation",
+      "what": "credit_balance and monitoring are undocumented, and monitoring has 14 operations including create, update and delete, with destructiveHint. heatmap also takes idempotency_key and notify_by_email, neither documented.",
+      "repro": "Call tools/list and compare it with the MCP Available Tools page",
+      "expected": "Document every tool and every parameter, especially the destructive one and the idempotency one."
+    },
+    {
+      "id": "M06",
+      "severity": "Medium",
+      "area": "MCP: env_params",
+      "title": "env_params trusts a caller-supplied temperature and inflates the result",
+      "what": "I sent 35 C for a Phoenix point and got a heat index of 42.4 C, while the heatmap for the same area reported a mean of 33.2 C. Nothing in the response flags the input.",
+      "repro": "Call env_params with a temperature that does not match the area",
+      "expected": "Say in the tool description that the caller owns the input, or fill it from the heatmap. A derived index from an unchecked input is a wrong answer with a confident face."
+    },
+    {
+      "id": "M07",
+      "severity": "Medium",
+      "area": "MCP: streaming",
+      "title": "The framing is inconsistent",
+      "what": "Every response, including a single reply, comes back as text/event-stream. Sometimes event: message then data:, sometimes a bare data:.",
+      "repro": "Send any request and inspect the raw body",
+      "expected": "One framing, or plain JSON when the reply is a single message."
+    },
+    {
+      "id": "M08",
+      "severity": "Medium",
+      "area": "MCP: async",
+      "title": "No progress, no retry-after, and the schema is not enforced",
+      "what": "The async tools return processing and then nothing until you poll. additionalProperties false is declared but not enforced, so a client validating against the schema drops wait_for_completion that the docs tell it to send.",
+      "repro": "Submit a heatmap and poll heatmap_read, then send wait_for_completion from a schema-validating client",
+      "expected": "A status and a hint on the async tools, and either enforce the schema or stop declaring it."
     }
   ]
 }
