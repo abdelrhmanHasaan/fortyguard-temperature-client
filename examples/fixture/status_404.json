@@ -1,0 +1,6 @@
+{
+  "status_code": 404,
+  "body": {
+    "detail": "Activity not found or temporarily unavailable"
+  }
+}

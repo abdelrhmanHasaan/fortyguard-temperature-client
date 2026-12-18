@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fortyguard-temperature-client"
+version = "0.1.0"
+description = "Minimal FortyGuard Temperature API client: async submit and poll, credit accounting, request cache, and a check against an Open-Meteo 2 m air temperature baseline."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Abdelrhman Hassan" }]
+keywords = ["fortyguard", "temperature", "geospatial", "heatmap", "urban-heat"]
+dependencies = ["requests>=2.31,<3"]
+
+[project.urls]
+Homepage = "https://github.com/abdelrhmanHasaan/fortyguard-temperature-client"
+Repository = "https://github.com/abdelrhmanHasaan/fortyguard-temperature-client"
+Issues = "https://github.com/abdelrhmanHasaan/fortyguard-temperature-client/issues"
+
+[project.optional-dependencies]
+chart = ["matplotlib>=3.8"]
+
+[project.scripts]
+fortyguard-temp = "fortyguard_temperature_client.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
