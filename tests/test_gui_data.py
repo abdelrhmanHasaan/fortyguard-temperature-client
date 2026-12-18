@@ -29,7 +29,7 @@ class EvaluationFileTest(unittest.TestCase):
     def test_every_defect_has_the_fields_the_table_shows(self) -> None:
         self.assertGreater(len(self.evaluation.defects), 0)
         for defect in self.evaluation.defects:
-            self.assertTrue(defect.id.startswith("D"))
+            self.assertIn(defect.id[0], ("D", "M"), f"{defect.id} is not a dashboard or MCP id")
             self.assertIn(defect.severity, gui_data.SEVERITY_ORDER)
             for field in (defect.area, defect.title, defect.what, defect.repro, defect.expected):
                 self.assertTrue(field.strip(), f"{defect.id} has an empty field")
@@ -41,7 +41,12 @@ class EvaluationFileTest(unittest.TestCase):
     def test_counts_match_the_defect_list(self) -> None:
         counts = self.evaluation.counts
         self.assertEqual(sum(counts.values()), self.evaluation.total)
-        self.assertEqual(counts["Critical"], 2)
+        raw = json.loads((ROOT / "gui" / "defects.json").read_text())["defects"]
+        expected: dict[str, int] = {}
+        for defect in raw:
+            expected[defect["severity"]] = expected.get(defect["severity"], 0) + 1
+        self.assertEqual(counts, expected)
+        self.assertGreaterEqual(counts.get("Critical", 0), 2)
 
     def test_metadata_is_present(self) -> None:
         self.assertEqual(self.evaluation.plan, "Free")
