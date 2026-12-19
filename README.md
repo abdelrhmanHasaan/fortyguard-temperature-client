@@ -15,6 +15,8 @@ On 18 December 2026 I evaluated FortyGuard's three products, the Temperature Das
 
 **What held up:** Selesious's question-to-configuration step, the Map Controls panel, the metadata panel, the usage meter, and the API documentation's plan badges and per-endpoint credit lines. Forty-six defects in total, three of them critical, across the dashboard, the plan surface and the MCP; every one of them with a reproduction step is in the [full document](docs/FEEDBACK.md).
 
+**How the work was done.** I directed an AI assistant to drive the three products and record what happened at each step, reviewed every finding before it went in, and re-ran the six checks the headline findings rest on myself. The document says so in its own words, and it closes with those six checks written out, so anyone can repeat them in about fifteen minutes.
+
 There is also a small Tkinter reader for that evaluation. From the repository root:
 
 ```bash
@@ -128,6 +130,26 @@ python -m scripts.api_selftest --endpoint heatmap   # one endpoint, 4,220 credit
 
 It stops with a clear message when `FORTYGUARD_API_KEY` is unset. Before a run it warns when the run would spend more than the daily allowance (`--daily-allowance`, with `--spent-today` for credits already used), and `--max-credits 5000` aborts before sending anything that would cost more than 5,000. The published cost of every endpoint is in the table at the top of the file, and it is checked against `credits.py` at startup so the two cannot drift.
 
+## Check the MCP
+
+`scripts/mcp_selftest.py` is the client the MCP findings in the feedback document came from. It speaks raw JSON-RPC over HTTPS to `https://tos-mcp.app.fortyguard.com/mcp` with `Authorization: Bearer <key>`, and it uses no MCP library: the request bodies, the SSE frames and the error envelopes are all built and parsed by hand, which is how the framing, the missing session header and the double-encoded errors became visible in the first place.
+
+It runs the handshake the specification describes, then tolerates what the server actually does. No `Mcp-Session-Id` ever arrives, so it carries on without one instead of waiting for it. Every reply comes back as `text/event-stream`, with an `event:` line or with a bare `data:` line, and both are parsed. Then it lists the tools, calls the cheap ones, and probes the four failure shapes.
+
+```bash
+python -m scripts.mcp_selftest --dry-run --all             # every request and its price, nothing sent
+python -m scripts.mcp_selftest --all                       # 3 billable calls, 10,620 credits on Premium
+python -m scripts.mcp_selftest --tool credit_balance       # one tool, 0 credits
+python -m scripts.mcp_selftest --tool failures             # the four error shapes, 0 credits
+python -m scripts.mcp_selftest --all --max-credits 12000   # stop before spending more than 12,000
+```
+
+`--all` runs `credit_balance`, `env_params`, `heatmap` followed by `heatmap_read`, `temperature_routing` followed by `temperature_routing_read`, and then the four probes: no `Authorization` header, a malformed token, a missing required argument, and a request outside coverage. Every call prints what came back, the elapsed time and the credits charged, and the run ends with a table and a total. `--tool` runs one of them on its own.
+
+The key comes from `FORTYGUARD_MCP_KEY`, falling back to `FORTYGUARD_API_KEY`. It is read from the environment only, never written to disk and never printed. The published cost of every tool is in the table at the top of the file and is checked against `credits.py` at startup, so the two cannot drift. `--max-credits` counts every billable request at its list price, the probes included, so a probe that unexpectedly succeeds cannot overspend.
+
+The probes are compared with what the report recorded: a 401 with an empty body, a 401 with an OAuth error body, and two HTTP 200s whose real error is a JSON string inside `content` that has to be parsed a second time. Each one prints a verdict next to what was expected, so a shape that has changed since 18 December shows up rather than passing silently.
+
 ## Credits
 
 ![Published credit cost per request](docs/credits-per-endpoint.png)
@@ -137,10 +159,10 @@ Costs are read from `src/fortyguard_temperature_client/credits.py`, which mirror
 ## Tests
 
 ```bash
-python -m unittest discover -s tests      # 76 tests, no key, no network
+python -m unittest discover -s tests      # 130 tests, no key, no network
 ```
 
-or `pytest`, which collects the same files. Fifty-three of them cover the client and the CLI; the other twenty-three cover the feedback GUI's data layer and enforce its no-network promise. The client tests replace the HTTP session with a scripted fake, so they exercise the real client code without a key: the submit path and headers, the 404 retry and its backoff, the retry budget, a 429 that must not be retried, a 5xx that must not be retried, `Failed` costing nothing, the poll deadline, cache keys, cache hits, the Open-Meteo hour selection and the difference arithmetic, and the CLI end to end in dry-run and demo mode.
+or `pytest`, which collects the same files. Fifty-three of them cover the client and the CLI, fifty-four cover the MCP self-test, and the other twenty-three cover the feedback GUI's data layer and enforce its no-network promise. The client tests replace the HTTP session with a scripted fake, so they exercise the real client code without a key: the submit path and headers, the 404 retry and its backoff, the retry budget, a 429 that must not be retried, a 5xx that must not be retried, `Failed` costing nothing, the poll deadline, cache keys, cache hits, the Open-Meteo hour selection and the difference arithmetic, and the CLI end to end in dry-run and demo mode.
 
 ## Documented limits this client works within
 
@@ -164,16 +186,16 @@ src/fortyguard_temperature_client/
   baseline.py   Open-Meteo 2 m air temperature and the comparison
   cli.py        argparse entry point
   replay.py     offline fixture replay for --demo
-tests/          53 tests, no key required
+tests/          130 tests, no key required
 examples/       AOI, fixtures, chart script
-scripts/        one runnable check of all six endpoints against the live API
+scripts/        runnable checks: all six REST endpoints, and the MCP over raw JSON-RPC
 gui/            Tkinter reader: overview, defects, API dry run, test runner
 docs/           chart committed as an image, the full feedback document
 ```
 
 ## Feedback document
 
-[`docs/FEEDBACK.md`](docs/FEEDBACK.md) is the full first-person evaluation, tested on the Free plan on 18 December 2026. It carries a summary, what their own material claims against what the Free plan actually gives you, all thirty-eight defects with severity and reproduction steps, the flat-heatmap finding in detail, the plan contradiction, the good parts, and the coverage gaps. The defect list it renders is also machine-readable in [`gui/defects.json`](gui/defects.json).
+[`docs/FEEDBACK.md`](docs/FEEDBACK.md) is the full first-person evaluation, tested on the Free plan on 18 December 2026. It opens with a one-page short version, then a summary, then what their own material claims against what the Free plan actually gives you, all thirty-eight dashboard defects with severity and reproduction steps, the flat-heatmap finding in detail, the plan contradiction, the MCP section with its eight defects, the good parts, the coverage gaps, what I would have built with these tools, and the six checks at the end that reproduce the headline findings in about fifteen minutes. The defect list it renders is also machine-readable in [`gui/defects.json`](gui/defects.json).
 
 ## License
 
